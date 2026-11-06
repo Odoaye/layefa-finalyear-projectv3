@@ -100,7 +100,6 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
 
         {/* Main content */}
         <main className="flex-1 min-w-0 pb-24 lg:pb-0">
-          {!user && <div className="mb-5 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">Browse and compare prices freely. <Link href="/register" className="font-semibold text-primary underline">Create an account</Link> or <Link href="/login" className="font-semibold text-primary underline">sign in</Link> as a customer to shop.</div>}
           {children}
         </main>
       </div>
