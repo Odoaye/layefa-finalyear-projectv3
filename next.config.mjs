@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Keep the framework's development launcher from covering mobile form actions.
+  devIndicators: false,
   images: {
     remotePatterns: [
       {

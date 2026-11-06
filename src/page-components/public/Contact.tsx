@@ -12,7 +12,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { useToast } from "@/hooks/use-toast";
+import { useCatalog } from "@/context/CatalogContext";
+import { useState } from "react";
+import { CheckCircle2 } from "lucide-react";
 
 const schema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -25,16 +27,22 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 export default function Contact() {
-  const { toast } = useToast();
+  const { sendMessage, settings, isReady } = useCatalog();
+  const [receipt, setReceipt] = useState<string | null>(null);
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { name: "", email: "", phone: "", subject: "", message: "" },
   });
 
-  const onSubmit = (data: FormData) => {
-    console.log(data);
-    toast({ title: "Message Sent!", description: "We'll get back to you within 24 hours." });
-    form.reset();
+  const subjectLabels: Record<string, string> = { general: "General Enquiry", vendor: "Vendor Support", customer: "Customer Support", technical: "Technical Issue", partnership: "Partnership", other: "Other" };
+  const onSubmit = async (data: FormData) => {
+    try {
+      const ref = await sendMessage({ ...data, subject: subjectLabels[data.subject] ?? data.subject, phone: data.phone?.trim() || undefined });
+      setReceipt(ref);
+      form.reset();
+    } catch (error) {
+      form.setError("root", { message: error instanceof Error ? error.message : "Your message could not be saved. Please try again." });
+    }
   };
 
   return (
@@ -56,8 +64,8 @@ export default function Contact() {
           <h2 className="text-xl font-bold">Get in Touch</h2>
           {[
             { icon: MapPin, label: "Address", value: "123 Adeola Odeku Street, Victoria Island, Lagos, Nigeria" },
-            { icon: Phone, label: "Phone", value: "+234 800 MARKET (627538)" },
-            { icon: Mail, label: "Email", value: "hello@marketcompare.ng" },
+            { icon: Phone, label: "Phone", value: settings.contactPhone },
+            { icon: Mail, label: "Email", value: settings.supportEmail },
             { icon: Clock, label: "Working Hours", value: "Monday – Friday: 9am – 6pm WAT" },
           ].map(item => (
             <div key={item.label} className="flex items-start gap-3">
@@ -71,20 +79,22 @@ export default function Contact() {
             </div>
           ))}
 
-          {/* Map placeholder */}
-          <div className="bg-muted rounded-xl aspect-square flex items-center justify-center border border-border overflow-hidden">
-            <div className="text-center p-4">
-              <MapPin className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
-              <p className="text-sm text-muted-foreground">Interactive Map</p>
-              <p className="text-xs text-muted-foreground">Victoria Island, Lagos</p>
-            </div>
-          </div>
+          <p className="text-xs text-muted-foreground border-t border-border pt-4">Messages are saved to the admin inbox in this demo. No email is sent automatically; keep your receipt reference for follow-up.</p>
         </motion.div>
 
         {/* Contact form */}
         <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="lg:col-span-2">
           <div className="bg-card border border-border rounded-xl p-6">
             <h2 className="text-xl font-bold mb-6">Send a Message</h2>
+            {receipt && (
+              <div role="status" className="mb-5 flex gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4" data-testid="text-contact-receipt">
+                <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-sm">Message received</p>
+                  <p className="text-sm text-muted-foreground">Your reference is <span className="font-mono font-semibold text-foreground">{receipt}</span>. The support team will see it in the admin inbox.</p>
+                </div>
+              </div>
+            )}
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -114,7 +124,7 @@ export default function Contact() {
                   <FormField control={form.control} name="subject" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Subject</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger data-testid="contact-subject"><SelectValue placeholder="Select a subject" /></SelectTrigger>
                         </FormControl>
@@ -138,8 +148,9 @@ export default function Contact() {
                     <FormMessage />
                   </FormItem>
                 )} />
-                <Button data-testid="contact-submit" type="submit" className="w-full gap-2" size="lg">
-                  <Send className="w-4 h-4" /> Send Message
+                {form.formState.errors.root && <p role="alert" className="text-sm text-destructive" data-testid="text-contact-error">{form.formState.errors.root.message}</p>}
+                <Button data-testid="contact-submit" type="submit" className="w-full gap-2" size="lg" disabled={!isReady || form.formState.isSubmitting}>
+                  <Send className="w-4 h-4" /> {form.formState.isSubmitting ? "Saving..." : "Send Message"}
                 </Button>
               </form>
             </Form>

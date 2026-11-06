@@ -1,49 +1,90 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { Mail, CheckCircle, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
+import AuthRecoveryShell, { StatusMessage } from "@/page-components/auth/AuthRecoveryShell";
+
+type VerifyType = "signup" | "recovery" | "email";
 
 export default function VerifyEmail() {
+  const { authAction, user, isReady } = useAuth();
   const router = useRouter();
-  const setLocation = (path: string) => router.push(path);
-  const { user } = useAuth();
-  const [verified, setVerified] = useState(false);
-  const [resent, setResent] = useState(false);
+  const params = useSearchParams();
+  const tokenHash = params?.get("token_hash");
+  const rawType = params?.get("type");
+  const type: VerifyType = rawType === "recovery" || rawType === "email" ? rawType : "signup";
+  const started = useRef(false);
+  const [verifying, setVerifying] = useState(!!tokenHash);
+  const [verified, setVerified] = useState<string | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [email, setEmail] = useState(params?.get("email") ?? "");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!tokenHash || started.current) return;
+    started.current = true;
+    authAction({ action: "verify", tokenHash, type })
+      .then(res => {
+        setVerified(res.message || "Your email link was verified.");
+        window.history.replaceState(null, "", window.location.pathname);
+        if (type === "recovery") router.replace("/reset-password");
+      })
+      .catch(err => setVerifyError(err instanceof Error ? err.message : "Verification failed."))
+      .finally(() => setVerifying(false));
+    // authAction identity changes each render; run once per token.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tokenHash, type, router]);
+
+  const resend = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null); setSent(null);
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError("Enter a valid email address."); return; }
+    setBusy(true);
+    try {
+      const res = await authAction({ action: "resend", email: email.trim() });
+      setSent(res.message || "The server accepted the resend request.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not resend verification email.");
+    } finally { setBusy(false); }
+  };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-md text-center">
-        <div className="bg-card border border-border rounded-2xl p-8">
-          <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
-            {verified ? <CheckCircle className="w-10 h-10 text-green-600" /> : <Mail className="w-10 h-10 text-primary" />}
-          </div>
-          <h2 className="text-2xl font-bold mb-2">{verified ? "Email Verified!" : "Verify your email"}</h2>
-          <p className="text-muted-foreground text-sm mb-6">
-            {verified
-              ? "Your account is ready. Welcome to MarketCompare!"
-              : `We sent a verification email to ${user?.email ?? "your email"}. Click the link in the email to activate your account.`}
-          </p>
-
-          {!verified ? (
-            <div className="space-y-3">
-              <Button className="w-full" size="lg" onClick={() => setVerified(true)} data-testid="button-verify">
-                <CheckCircle className="w-4 h-4 mr-2" /> Confirm Email Verified (Demo)
-              </Button>
-              <Button variant="outline" className="w-full gap-2" disabled={resent} onClick={() => setResent(true)} data-testid="button-resend">
-                <RefreshCw className="w-4 h-4" /> {resent ? "Email sent!" : "Resend verification email"}
-              </Button>
-            </div>
-          ) : (
-            <Button className="w-full" size="lg" onClick={() => setLocation("/dashboard")} data-testid="button-go-dashboard">
-              Go to Dashboard
+    <AuthRecoveryShell title="Verify your email" description="Confirm your address to activate your account." icon={<MailCheck className="h-10 w-10" />}>
+      {verifying ? (
+        <div className="space-y-3" data-testid="status-verifying"><Skeleton className="h-5 w-2/3" /><Skeleton className="h-10 w-full" /></div>
+      ) : verified || (isReady && user && !tokenHash) ? (
+        <div className="space-y-4">
+          <StatusMessage kind="success">{verified || "Your account is verified and signed in."}{type === "recovery" ? " Redirecting to set a new password." : ""}</StatusMessage>
+          {type !== "recovery" && (
+            <Button asChild className="w-full" data-testid="button-continue">
+              <Link href={isReady && user ? "/" : "/login"}>{isReady && user ? "Continue" : "Go to sign in"}</Link>
             </Button>
           )}
         </div>
-      </motion.div>
-    </div>
+      ) : (
+        <>
+          {verifyError && <StatusMessage kind="error">{verifyError} The link may have expired. Request a new one below.</StatusMessage>}
+          {!tokenHash && <p className="text-sm text-muted-foreground">Open the link in the email sent to you. If you need a new one, request it here.</p>}
+          <form onSubmit={resend} className="space-y-4" noValidate>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" data-testid="input-email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} disabled={busy} />
+            </div>
+            {error && <StatusMessage kind="error">{error}</StatusMessage>}
+            {sent && <StatusMessage kind="success">{sent}</StatusMessage>}
+            <Button data-testid="button-resend" type="submit" variant="outline" className="w-full" disabled={busy}>{busy ? "Requesting..." : "Resend verification email"}</Button>
+          </form>
+        </>
+      )}
+    </AuthRecoveryShell>
   );
 }

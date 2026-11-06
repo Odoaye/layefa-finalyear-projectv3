@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,10 +12,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import VendorLayout from "@/layouts/VendorLayout";
-import { vendors } from "@/data/mockData";
+import { useCatalog } from "@/context/CatalogContext";
 import { useToast } from "@/hooks/use-toast";
-
-const vendor = vendors[0];
+import { useAuth } from "@/context/AuthContext";
+import { useWorkflow } from "@/context/WorkflowContext";
 
 const schema = z.object({
   name: z.string().min(2),
@@ -26,11 +27,38 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 export default function VendorProfile() {
+  const { vendors } = useCatalog();
+  const { user, updateProfile } = useAuth();
+  const { orders } = useWorkflow();
+  const seededVendor = vendors.find(item => item.id === user?.id);
+  const vendor = {
+    name: user?.shopName ?? user?.name ?? "Your shop",
+    description: user?.description ?? seededVendor?.description ?? "",
+    location: user?.address ?? seededVendor?.location ?? "",
+    isVerified: seededVendor?.isVerified ?? false,
+    avgRating: seededVendor?.avgRating ?? 0,
+    totalSales: orders.filter(order => order.vendorId === user?.id && order.paymentStatus === "paid").length,
+    joinedDate: seededVendor?.joinedDate ?? new Date().toISOString(),
+  };
   const { toast } = useToast();
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { name: vendor.name, description: vendor.description, phone: "+234 802 123 4567", email: "vendor@demo.com", address: vendor.location },
+    defaultValues: { name: vendor.name, description: vendor.description, phone: user?.phone ?? "", email: user?.email ?? "", address: vendor.location },
   });
+  useEffect(() => {
+    if (!form.formState.isDirty) form.reset({
+      name: user?.shopName ?? user?.name ?? "",
+      description: user?.description ?? seededVendor?.description ?? "",
+      phone: user?.phone ?? "", email: user?.email ?? "",
+      address: user?.address ?? seededVendor?.location ?? "",
+    });
+  }, [user, seededVendor, form]);
+  const save = async (data: FormData) => {
+    const error = await updateProfile({ ...data, shopName: data.name });
+    if (error) { form.setError("root", { message: error }); return; }
+    form.reset(data);
+    toast({ title: "Shop profile saved", description: "Your account and shop details have been updated." });
+  };
 
   return (
     <VendorLayout>
@@ -44,9 +72,9 @@ export default function VendorProfile() {
             <div className="w-16 h-16 rounded-xl bg-white/20 flex items-center justify-center">
               <Store className="w-8 h-8" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 mb-1">
-                <h2 className="text-xl font-bold">{vendor.name}</h2>
+                <h2 className="break-words text-xl font-bold">{vendor.name}</h2>
                 {vendor.isVerified && <CheckCircle className="w-5 h-5" />}
               </div>
               <p className="text-white/80 text-sm">{vendor.location}</p>
@@ -60,11 +88,11 @@ export default function VendorProfile() {
         </motion.div>
 
         {/* Verification status */}
-        <div className="flex items-center gap-3 bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-xl p-4">
+        <div className="flex items-center gap-3 bg-muted/50 border border-border rounded-xl p-4">
           <CheckCircle className="w-5 h-5 text-green-600 shrink-0" />
           <div>
-            <p className="font-semibold text-green-700 dark:text-green-400 text-sm">Verified Vendor</p>
-            <p className="text-xs text-muted-foreground">Your shop has been verified. Customers see the blue checkmark badge on your listings.</p>
+            <p className="font-semibold text-sm">{vendor.isVerified ? "Verified Vendor" : "Verification pending"}</p>
+            <p className="text-xs text-muted-foreground">{vendor.isVerified ? "Your shop is verified in the demo catalog." : "Your shop is not yet verified. The admin can review vendor verification."}</p>
           </div>
         </div>
 
@@ -72,13 +100,14 @@ export default function VendorProfile() {
         <div className="bg-card border border-border rounded-xl p-6">
           <h3 className="font-bold mb-5">Edit Shop Information</h3>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(() => toast({ title: "Profile saved!" }))} className="space-y-4">
+            <form onSubmit={form.handleSubmit(save)} className="space-y-4">
+              {form.formState.errors.root && <p role="alert" className="text-sm text-destructive">{form.formState.errors.root.message}</p>}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem><FormLabel>Shop Name</FormLabel><FormControl><Input data-testid="input-shop-name" {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="email" render={({ field }) => (
-                  <FormItem><FormLabel>Business Email</FormLabel><FormControl><Input data-testid="input-email" type="email" {...field} /></FormControl><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Business Email</FormLabel><FormControl><Input data-testid="input-email" type="email" readOnly aria-readonly="true" className="bg-muted cursor-not-allowed" {...field} /></FormControl><p className="text-xs text-muted-foreground">Your sign-in email is fixed and cannot be changed here.</p><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="phone" render={({ field }) => (
                   <FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input data-testid="input-phone" {...field} /></FormControl><FormMessage /></FormItem>

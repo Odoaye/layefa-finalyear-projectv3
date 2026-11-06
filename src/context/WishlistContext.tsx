@@ -1,7 +1,10 @@
 "use client";
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, ReactNode } from 'react';
 import { Product } from '../types';
+import { useCustomerAction } from "@/hooks/use-customer-action";
+import { useMockShoppingState } from "@/hooks/use-mock-shopping-state";
+import { useCatalog } from "@/context/CatalogContext";
 
 interface WishlistContextType {
   items: Product[];
@@ -13,9 +16,13 @@ interface WishlistContextType {
 const WishlistContext = createContext<WishlistContextType | undefined>(undefined);
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<Product[]>([]);
+  const [savedItems, setItems] = useMockShoppingState<Product>("wishlist");
+  const { visibleProducts } = useCatalog();
+  const items = savedItems.map(saved => visibleProducts.find(p => p.id === saved.id)).filter((p): p is Product => !!p);
+  const requireCustomer = useCustomerAction();
 
   const addToWishlist = (product: Product) => {
+    if (!requireCustomer()) return;
     setItems(currentItems => {
       if (!currentItems.find(item => item.id === product.id)) {
         return [...currentItems, product];

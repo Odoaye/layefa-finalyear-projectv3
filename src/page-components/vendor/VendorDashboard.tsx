@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import VendorLayout from "@/layouts/VendorLayout";
 import StatsCard from "@/components/StatsCard";
-import { analytics, orders, products, formatPrice, getVendorById } from "@/data/mockData";
+import { analytics, formatPrice } from "@/data/mockData";
+import { useCatalog } from "@/context/CatalogContext";
+import { useAuth } from "@/context/AuthContext";
+import { useWorkflow } from "@/context/WorkflowContext";
+import { STAGE_SHORT_LABELS } from "@/types/fulfillment";
 
 const vendorAnalytics = analytics[0];
-const vendorOrders = orders.slice(0, 5);
-const vendorProducts = products.slice(0, 5);
-const totalRevenue = vendorOrders.reduce((s, o) => s + o.total, 0);
 
 const statusColors: Record<string, string> = {
   placed: "bg-blue-100 text-blue-700",
@@ -25,12 +26,18 @@ const statusColors: Record<string, string> = {
 };
 
 export default function VendorDashboard() {
+  const { products, getVendorById } = useCatalog();
+  const { user } = useAuth();
+  const { orders } = useWorkflow();
+  const vendorOrders = orders.filter(order => order.vendorId === user?.id);
+  const vendorProducts = products.filter(product => product.vendorListings.some(v => v.vendorId === user?.id));
+  const totalRevenue = vendorOrders.filter(o => o.paymentStatus === "paid").reduce((s, o) => s + o.total, 0);
   return (
     <VendorLayout>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold">Vendor Dashboard</h1>
-          <p className="text-muted-foreground text-sm">TechStore NG — Overview</p>
+          <p className="text-muted-foreground text-sm">{user?.shopName ?? user?.name} — Overview</p>
         </div>
 
         {/* Stats */}
@@ -69,7 +76,10 @@ export default function VendorDashboard() {
             </div>
             <div className="space-y-3">
               {vendorOrders.map((order, i) => {
-                const product = products.find(p => p.id === order.productId);
+                const product = products.find(p => p.id === order.productId) ?? {
+                  name: order.items[0]?.name ?? "Previously ordered product",
+                  images: [order.items[0]?.image ?? "/product-placeholder.svg"],
+                };
                 return product ? (
                   <div key={order.id} className="flex items-center gap-3">
                     <img src={product.images[0]} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />
@@ -83,7 +93,7 @@ export default function VendorDashboard() {
                     <div className="text-right shrink-0">
                       <p className="text-sm font-bold">{formatPrice(order.total)}</p>
                       <Badge className={`text-[10px] capitalize ${statusColors[order.status]}`} variant="secondary">
-                        {order.status.replace(/-/g, " ")}
+                        {STAGE_SHORT_LABELS[order.stage]}
                       </Badge>
                     </div>
                   </div>
@@ -100,7 +110,7 @@ export default function VendorDashboard() {
             </div>
             <div className="space-y-3">
               {vendorProducts.map(product => {
-                const listing = product.vendorListings.find(l => l.vendorId === "v1");
+                const listing = product.vendorListings.find(l => l.vendorId === user?.id);
                 return listing ? (
                   <div key={product.id} className="flex items-center gap-3">
                     <img src={product.images[0]} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />

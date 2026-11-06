@@ -12,7 +12,8 @@ import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import CustomerLayout from "@/layouts/CustomerLayout";
 import ProductCard from "@/components/ProductCard";
-import { products, categories } from "@/data/mockData";
+import { categories } from "@/data/mockData";
+import { useCatalog } from "@/context/CatalogContext";
 
 const SORT_OPTIONS = [
   { value: "cheapest", label: "Cheapest First" },
@@ -23,6 +24,7 @@ const SORT_OPTIONS = [
 ];
 
 export default function Marketplace() {
+  const { products } = useCatalog();
   const searchParams = useSearchParams();
   const initialQ = searchParams ? searchParams.get("q") ?? "" : "";
   const initialCategory = searchParams ? searchParams.get("category") ?? "" : "";
@@ -57,7 +59,7 @@ export default function Marketplace() {
       if (sortBy === "vendors") return b.vendorListings.length - a.vendorListings.length;
       return 0;
     });
-  }, [activeQ, selectedCategory, sortBy, priceRange, minVendors]);
+  }, [products, activeQ, selectedCategory, sortBy, priceRange, minVendors]);
 
   const handleSearch = (e: React.FormEvent) => { e.preventDefault(); setActiveQ(query); };
 

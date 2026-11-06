@@ -6,13 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Product, VendorListing, Vendor } from "@/types";
 import { useCart } from "@/context/CartContext";
-import { formatPrice, getVendorById } from "@/data/mockData";
+import { formatPrice } from "@/data/mockData";
+import { useCatalog } from "@/context/CatalogContext";
 
 interface PriceComparisonTableProps {
   product: Product;
 }
 
 export default function PriceComparisonTable({ product }: PriceComparisonTableProps) {
+  const { getVendorById } = useCatalog();
   const { addToCart } = useCart();
   const sortedListings = [...product.vendorListings].sort((a, b) => a.price - b.price);
   const cheapestPrice = sortedListings[0].price;

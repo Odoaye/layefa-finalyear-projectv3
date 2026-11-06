@@ -9,10 +9,11 @@ import CustomerLayout from "@/layouts/CustomerLayout";
 import StatsCard from "@/components/StatsCard";
 import { useAuth } from "@/context/AuthContext";
 import { useWishlist } from "@/context/WishlistContext";
-import { products, orders, formatPrice, getCheapestListing, getVendorById } from "@/data/mockData";
+import { formatPrice, getCheapestListing } from "@/data/mockData";
+import { useCatalog } from "@/context/CatalogContext";
+import { useWorkflow } from "@/context/WorkflowContext";
+import { STAGE_SHORT_LABELS } from "@/types/fulfillment";
 
-const recentOrders = orders.slice(0, 4);
-const recommended = products.slice(0, 4);
 
 const statusColors: Record<string, string> = {
   placed: "bg-blue-100 text-blue-700",
@@ -24,9 +25,14 @@ const statusColors: Record<string, string> = {
 };
 
 export default function CustomerDashboard() {
+  const { products, getVendorById } = useCatalog();
+  const recommended = products.slice(0, 4);
   const { user } = useAuth();
+  const { orders: allOrders } = useWorkflow();
+  const orders = allOrders.filter(o => o.customerId === user?.id);
+  const recentOrders = orders.slice(0, 4);
   const { items: wishlistItems } = useWishlist();
-  const totalSpent = orders.filter(o => o.status === "delivered").reduce((s, o) => s + o.total, 0);
+  const totalSpent = orders.filter(o => o.paymentStatus === "paid").reduce((s, o) => s + o.total, 0);
 
   return (
     <CustomerLayout>
@@ -75,7 +81,10 @@ export default function CustomerDashboard() {
           ) : (
             <div className="space-y-3">
               {recentOrders.map((order, i) => {
-                const product = products.find(p => p.id === order.productId);
+                const product = products.find(p => p.id === order.productId) ?? {
+                  name: order.items[0]?.name ?? "Previously ordered product",
+                  images: [order.items[0]?.image ?? "/product-placeholder.svg"],
+                };
                 return product ? (
                   <motion.div key={order.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.07 }}
                     className="flex items-center gap-4 bg-card border border-border rounded-xl p-4">
@@ -90,7 +99,7 @@ export default function CustomerDashboard() {
                     <div className="text-right shrink-0">
                       <p className="font-bold text-sm">{formatPrice(order.total)}</p>
                       <Badge className={`text-[10px] px-2 capitalize ${statusColors[order.status] ?? ""}`} variant="secondary">
-                        {order.status.replace(/-/g, " ")}
+                        {STAGE_SHORT_LABELS[order.stage]}
                       </Badge>
                     </div>
                   </motion.div>

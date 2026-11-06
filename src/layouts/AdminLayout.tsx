@@ -10,6 +10,8 @@ import { useAuth } from "@/context/AuthContext";
 
 const navItems = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
+  { href: "/admin/shipments", label: "Packages & Tracking", icon: Package },
+  { href: "/admin/messages", label: "Support Inbox", icon: Users },
   { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/vendors", label: "Vendors", icon: Store },
   { href: "/admin/products", label: "Products", icon: Package },

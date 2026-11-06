@@ -1,42 +1,33 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { Package, Clock, Search } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import VendorLayout from "@/layouts/VendorLayout";
-import { orders, products, formatPrice } from "@/data/mockData";
-import { useToast } from "@/hooks/use-toast";
-
-const statusColors: Record<string, string> = {
-  placed: "bg-blue-100 text-blue-700",
-  processing: "bg-yellow-100 text-yellow-700",
-  shipped: "bg-purple-100 text-purple-700",
-  "out-for-delivery": "bg-orange-100 text-orange-700",
-  delivered: "bg-green-100 text-green-700",
-  cancelled: "bg-red-100 text-red-700",
-};
-
-const STATUS_OPTIONS = ["all", "placed", "processing", "shipped", "out-for-delivery", "delivered", "cancelled"];
+import { useAuth } from "@/context/AuthContext";
+import { useWorkflow } from "@/context/WorkflowContext";
+import { formatPrice } from "@/data/mockData";
+import { STAGES, STAGE_LABELS, type FulfillmentStage, type WorkflowOrder, type CheckpointInput } from "@/types/fulfillment";
+import { CheckpointDialog, EmptyState, ErrorBanner, ListSkeleton, OrderRow, StatPill } from "@/components/fulfillment/shared";
 
 export default function VendorOrders() {
+  const { user } = useAuth();
+  const { orders, isReady, storageError, advanceOrder } = useWorkflow();
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const { toast } = useToast();
+  const [stageFilter, setStageFilter] = useState<"all" | FulfillmentStage>("all");
+  const [active, setActive] = useState<WorkflowOrder | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
 
-  const filtered = orders
-    .filter(o => statusFilter === "all" || o.status === statusFilter)
-    .filter(o => {
-      if (!search) return true;
-      const product = products.find(p => p.id === o.productId);
-      return product?.name.toLowerCase().includes(search.toLowerCase()) || o.id.includes(search);
-    });
+  const mine = useMemo(() => orders.filter(o => o.vendorId === user?.id).sort((a, b) => b.date.localeCompare(a.date)), [orders, user?.id]);
+  const filtered = mine
+    .filter(o => stageFilter === "all" || o.stage === stageFilter)
+    .filter(o => !search || [o.id, o.customerName, ...o.items.map(i => i.name)].join(" ").toLowerCase().includes(search.toLowerCase()));
 
-  const updateStatus = (orderId: string, newStatus: string) => {
-    toast({ title: "Order updated", description: `Order ${orderId} marked as ${newStatus}` });
+  const submit = async (order: WorkflowOrder, target: FulfillmentStage, input: CheckpointInput) => {
+    await advanceOrder(order.id, target, input);
+    setFlash(`${order.id} dispatched to the company warehouse.`);
   };
 
   return (
@@ -44,7 +35,16 @@ export default function VendorOrders() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold">Order Management</h1>
-          <p className="text-muted-foreground text-sm">{orders.length} total orders</p>
+          <p className="text-muted-foreground text-sm">{mine.length} paid package{mine.length === 1 ? "" : "s"} for {user?.shopName ?? user?.name}. Dispatch each to the company warehouse.</p>
+        </div>
+        {storageError && <ErrorBanner message={storageError} />}
+        {flash && <div role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 dark:bg-emerald-900/20 p-3 text-sm flex justify-between gap-2"><span>{flash}</span><button className="text-xs underline" onClick={() => setFlash(null)}>Dismiss</button></div>}
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <StatPill label="Awaiting dispatch" value={mine.filter(o => o.stage === "paid").length} />
+          <StatPill label="To warehouse" value={mine.filter(o => o.stage === "in_transit_warehouse").length} />
+          <StatPill label="Warehouse to pickup" value={mine.filter(o => ["at_warehouse", "in_transit_pickup", "ready_for_pickup"].includes(o.stage)).length} />
+          <StatPill label="Collected" value={mine.filter(o => o.stage === "collected").length} />
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3">
@@ -52,90 +52,30 @@ export default function VendorOrders() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input data-testid="search-orders" placeholder="Search orders..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-44" data-testid="filter-status"><SelectValue /></SelectTrigger>
+          <Select value={stageFilter} onValueChange={v => setStageFilter(v as "all" | FulfillmentStage)}>
+            <SelectTrigger className="sm:w-64" data-testid="filter-status"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s === "all" ? "All Statuses" : s.replace(/-/g, " ")}</SelectItem>)}
+              <SelectItem value="all">All stages</SelectItem>
+              {[...STAGES, "cancelled" as FulfillmentStage].map(s => <SelectItem key={s} value={s}>{STAGE_LABELS[s]}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
 
-        {/* Summary cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { label: "Pending", count: orders.filter(o => o.status === "placed").length, color: "bg-blue-50 text-blue-700 border-blue-200" },
-            { label: "Processing", count: orders.filter(o => o.status === "processing").length, color: "bg-yellow-50 text-yellow-700 border-yellow-200" },
-            { label: "Shipped", count: orders.filter(o => ["shipped", "out-for-delivery"].includes(o.status)).length, color: "bg-purple-50 text-purple-700 border-purple-200" },
-            { label: "Delivered", count: orders.filter(o => o.status === "delivered").length, color: "bg-green-50 text-green-700 border-green-200" },
-          ].map(stat => (
-            <div key={stat.label} className={`rounded-xl border p-3 text-center ${stat.color}`}>
-              <p className="text-2xl font-bold">{stat.count}</p>
-              <p className="text-xs mt-0.5">{stat.label}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="bg-card border border-border rounded-xl overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-muted/50 border-b border-border">
-              <tr>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase px-4 py-3">Order</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase px-4 py-3 hidden sm:table-cell">Product</th>
-                <th className="text-center text-xs font-semibold text-muted-foreground uppercase px-4 py-3">Amount</th>
-                <th className="text-center text-xs font-semibold text-muted-foreground uppercase px-4 py-3">Status</th>
-                <th className="text-right text-xs font-semibold text-muted-foreground uppercase px-4 py-3">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((order, i) => {
-                const product = products.find(p => p.id === order.productId);
-                return (
-                  <motion.tr key={order.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.04 }}
-                    className="border-b border-border last:border-0 hover:bg-muted/20"
-                    data-testid={`order-row-${order.id}`}>
-                    <td className="px-4 py-3">
-                      <p className="font-mono text-xs font-semibold">{order.id}</p>
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
-                        <Clock className="w-3 h-3" />
-                        <span>{new Date(order.date).toLocaleDateString('en-NG', { month: 'short', day: 'numeric' })}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 hidden sm:table-cell">
-                      {product && (
-                        <div className="flex items-center gap-2">
-                          <img src={product.images[0]} alt="" className="w-8 h-8 rounded-lg object-cover" />
-                          <p className="text-sm truncate max-w-[150px]">{product.name}</p>
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-center font-bold text-sm">{formatPrice(order.total)}</td>
-                    <td className="px-4 py-3 text-center">
-                      <Badge className={`${statusColors[order.status]} text-[10px] capitalize`} variant="secondary">
-                        {order.status.replace(/-/g, " ")}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {order.status === "placed" && (
-                        <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => updateStatus(order.id, "processing")} data-testid={`btn-process-${order.id}`}>
-                          Process
-                        </Button>
-                      )}
-                      {order.status === "processing" && (
-                        <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => updateStatus(order.id, "shipped")} data-testid={`btn-ship-${order.id}`}>
-                          Mark Shipped
-                        </Button>
-                      )}
-                      {order.status === "delivered" && (
-                        <Badge variant="secondary" className="text-[10px]">Complete</Badge>
-                      )}
-                    </td>
-                  </motion.tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        {!isReady ? <ListSkeleton /> : filtered.length === 0 ? (
+          <EmptyState title={mine.length === 0 ? "No paid orders for your shop yet" : "No orders match"} body={mine.length === 0 ? "When a customer pays (demo) for your listing, the package appears here for dispatch." : "Adjust the search or stage filter."} />
+        ) : (
+          <div className="space-y-3">
+            {filtered.map(o => (
+              <OrderRow key={o.id} order={o} actions={<>
+                <span className="text-sm font-bold self-center mr-1">{formatPrice(o.total)}</span>
+                {o.stage === "paid" && <Button size="sm" onClick={() => setActive(o)} data-testid={`btn-dispatch-${o.id}`}>Dispatch to warehouse</Button>}
+              </>} />
+            ))}
+          </div>
+        )}
       </div>
+      <CheckpointDialog key={active?.id ?? "none"} order={active} target={active ? "in_transit_warehouse" : null}
+        defaultLocation={user?.address ?? ""} onClose={() => setActive(null)} onSubmit={submit} />
     </VendorLayout>
   );
 }

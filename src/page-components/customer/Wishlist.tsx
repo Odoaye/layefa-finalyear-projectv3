@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import CustomerLayout from "@/layouts/CustomerLayout";
 import { useWishlist } from "@/context/WishlistContext";
 import { useCart } from "@/context/CartContext";
-import { formatPrice, getCheapestListing, getVendorById } from "@/data/mockData";
+import { formatPrice, getCheapestListing } from "@/data/mockData";
+import { useCatalog } from "@/context/CatalogContext";
 
 export default function Wishlist() {
+  const { getVendorById } = useCatalog();
   const { items, removeFromWishlist } = useWishlist();
   const { addToCart } = useCart();
 

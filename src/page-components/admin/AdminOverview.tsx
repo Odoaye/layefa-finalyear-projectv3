@@ -4,9 +4,13 @@ import { motion } from "framer-motion";
 import { Users, Store, Package, CreditCard, TrendingUp, CheckCircle, Clock } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import AdminLayout from "@/layouts/AdminLayout";
 import StatsCard from "@/components/StatsCard";
-import { vendors, products, orders, transactions, formatPrice } from "@/data/mockData";
+import { formatPrice } from "@/data/mockData";
+import { useCatalog } from "@/context/CatalogContext";
+import { useWorkflow } from "@/context/WorkflowContext";
 
 const COLORS = ["hsl(var(--primary))", "#10b981", "#6366f1", "#f59e0b", "#ef4444"];
 
@@ -28,6 +32,12 @@ const statusColors: Record<string, string> = {
 };
 
 export default function AdminOverview() {
+  const { vendors, products } = useCatalog();
+  const { orders } = useWorkflow();
+  const transactions = orders.map(order => ({
+    id: `${order.paymentReference}/${order.id}`, amount: order.total, date: order.date,
+    status: order.paymentStatus === "paid" ? "success" : "refunded",
+  }));
   const totalRevenue = transactions.filter(t => t.status === "success").reduce((s, t) => s + t.amount, 0);
 
   return (
@@ -35,11 +45,18 @@ export default function AdminOverview() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold">Admin Overview</h1>
-          <p className="text-muted-foreground text-sm">Platform-wide metrics and insights</p>
+          <p className="text-muted-foreground text-sm">Platform-wide demo payments and package oversight. Historical charts below are illustrative samples.</p>
+        </div>
+        <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 space-y-3">
+          <h2 className="font-bold">Purchase-to-pickup monitor</h2>
+          <p className="text-sm text-muted-foreground">
+            {orders.length} packages · {orders.filter(o => o.stage === "in_transit_warehouse").length} awaiting warehouse receipt · {orders.filter(o => o.stage === "at_warehouse").length} at warehouse · {orders.filter(o => o.stage === "ready_for_pickup").length} ready for pickup · {orders.filter(o => o.stage === "collected").length} collected
+          </p>
+          <Button asChild><Link href="/admin/shipments">Monitor all packages & checkpoints</Link></Button>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatsCard title="Total Users" value="74,231" icon={<Users className="w-5 h-5" />} color="bg-blue-100 dark:bg-blue-900/30 text-blue-600" change={12} index={0} />
+          <StatsCard title="Ordering Customers" value={`${new Set(orders.map(o => o.customerId)).size}`} icon={<Users className="w-5 h-5" />} color="bg-blue-100 dark:bg-blue-900/30 text-blue-600" index={0} />
           <StatsCard title="Active Vendors" value={`${vendors.length}`} icon={<Store className="w-5 h-5" />} color="bg-amber-100 dark:bg-amber-900/30 text-amber-600" change={5} index={1} />
           <StatsCard title="Total Products" value={`${products.length}`} icon={<Package className="w-5 h-5" />} color="bg-purple-100 dark:bg-purple-900/30 text-purple-600" change={8} index={2} />
           <StatsCard title="Revenue" value={formatPrice(totalRevenue)} icon={<CreditCard className="w-5 h-5" />} color="bg-green-100 dark:bg-green-900/30 text-green-600" change={18} index={3} />

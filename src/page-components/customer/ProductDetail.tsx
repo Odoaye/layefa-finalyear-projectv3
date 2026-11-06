@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -14,13 +14,50 @@ import ReviewCard from "@/components/ReviewCard";
 import ProductCard from "@/components/ProductCard";
 import { useWishlist } from "@/context/WishlistContext";
 import { useCart } from "@/context/CartContext";
-import { products, reviews, formatPrice, getCheapestListing, getVendorById } from "@/data/mockData";
+import ReviewForm from "@/components/ReviewForm";
+import ReviewReplies from "@/components/ReviewReplies";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useCatalog } from "@/context/CatalogContext";
+import { useToast } from "@/hooks/use-toast";
+import { formatPrice, getCheapestListing } from "@/data/mockData";
 
 export default function ProductDetail() {
   const params = useParams();
   const id = params?.id as string;
+  const { products, reviews, getVendorById, isReady } = useCatalog();
   const product = products.find(p => p.id === id);
   const [imgIdx, setImgIdx] = useState(0);
+  const [tab, setTab] = useState("specs");
+  const { toast } = useToast();
+  useEffect(() => {
+    if (window.location.hash === "#reviews") {
+      setTab("reviews");
+      setTimeout(() => document.getElementById("reviews")?.scrollIntoView({ behavior: "smooth" }), 50);
+    }
+  }, []);
+
+  const share = async () => {
+    const url = window.location.href.split("#")[0];
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product?.name, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      toast({ title: "Link copied", description: "Product link copied to your clipboard." });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      toast({ variant: "destructive", title: "Could not share", description: "Copy the address from your browser bar instead." });
+    }
+  };
+
+  if (!isReady) {
+    return (
+      <CustomerLayout>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8"><Skeleton className="aspect-[4/3] rounded-2xl" /><div className="space-y-4"><Skeleton className="h-8 w-3/4" /><Skeleton className="h-24" /><Skeleton className="h-11" /></div></div>
+      </CustomerLayout>
+    );
+  }
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist();
   const { addToCart } = useCart();
 
@@ -30,6 +67,7 @@ export default function ProductDetail() {
         <div className="text-center py-16">
           <Package className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
           <h2 className="text-xl font-bold mb-2">Product Not Found</h2>
+          <p className="text-sm text-muted-foreground mb-4">It may have been removed or is not currently available.</p>
           <Link href="/dashboard/marketplace"><Button>Back to Marketplace</Button></Link>
         </div>
       </CustomerLayout>
@@ -38,7 +76,7 @@ export default function ProductDetail() {
 
   const cheapest = getCheapestListing(product);
   const vendor = getVendorById(cheapest.vendorId);
-  const productReviews = reviews.filter(r => r.productId === id);
+  const productReviews = reviews.filter(r => r.productId === id).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   const relatedProducts = products.filter(p => p.category === product.category && p.id !== id).slice(0, 4);
 
   return (
@@ -60,18 +98,19 @@ export default function ProductDetail() {
                 key={imgIdx}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                src={product.images[imgIdx]}
+                src={product.images[imgIdx] || "/product-placeholder.svg"}
+                onError={e => { e.currentTarget.src = "/product-placeholder.svg"; }}
                 alt={product.name}
                 className="w-full h-full object-cover"
                 data-testid="product-main-image"
               />
               {product.images.length > 1 && (
                 <>
-                  <button onClick={() => setImgIdx(i => (i - 1 + product.images.length) % product.images.length)}
+                  <button aria-label="Previous image" onClick={() => setImgIdx(i => (i - 1 + product.images.length) % product.images.length)}
                     className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center hover:bg-background transition-colors">
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <button onClick={() => setImgIdx(i => (i + 1) % product.images.length)}
+                  <button aria-label="Next image" onClick={() => setImgIdx(i => (i + 1) % product.images.length)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center hover:bg-background transition-colors">
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -101,8 +140,8 @@ export default function ProductDetail() {
                     <Star key={i} className={`w-4 h-4 ${i < Math.floor(product.avgRating) ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}`} />
                   ))}
                 </div>
-                <span className="text-sm font-medium">{product.avgRating}</span>
-                <span className="text-sm text-muted-foreground">({product.reviewCount.toLocaleString()} reviews)</span>
+                <span className="text-sm font-medium">{product.reviewCount ? product.avgRating.toFixed(1) : "No ratings yet"}</span>
+                <span className="text-sm text-muted-foreground">({product.reviewCount.toLocaleString()} review{product.reviewCount === 1 ? "" : "s"})</span>
               </div>
             </div>
 
@@ -134,7 +173,7 @@ export default function ProductDetail() {
                 onClick={() => isInWishlist(product.id) ? removeFromWishlist(product.id) : addToWishlist(product)}>
                 <Heart className={`w-4 h-4 ${isInWishlist(product.id) ? "fill-red-500 text-red-500" : ""}`} />
               </Button>
-              <Button variant="outline" size="icon" className="h-11 w-11" data-testid="btn-share">
+              <Button variant="outline" size="icon" className="h-11 w-11" data-testid="btn-share" aria-label="Share product" onClick={share}>
                 <Share2 className="w-4 h-4" />
               </Button>
             </div>
@@ -157,15 +196,16 @@ export default function ProductDetail() {
         </motion.div>
 
         {/* Tabs: Description, Specs, Reviews */}
-        <Tabs defaultValue="specs">
+        <Tabs value={tab} onValueChange={setTab} id="reviews" className="scroll-mt-24">
           <TabsList className="w-full" data-testid="product-tabs">
             <TabsTrigger value="specs" className="flex-1">Specifications</TabsTrigger>
             <TabsTrigger value="description" className="flex-1">Description</TabsTrigger>
-            <TabsTrigger value="reviews" className="flex-1">Reviews ({productReviews.length || reviews.slice(0, 3).length})</TabsTrigger>
+            <TabsTrigger value="reviews" className="flex-1">Reviews ({productReviews.length})</TabsTrigger>
           </TabsList>
 
           <TabsContent value="specs" className="mt-4">
             <div className="bg-card border border-border rounded-xl overflow-hidden">
+              {Object.keys(product.specs).length === 0 && <p className="p-4 text-sm text-muted-foreground">The vendor has not listed specifications. See the description tab.</p>}
               {Object.entries(product.specs).map(([key, value], i) => (
                 <div key={key} className={`flex items-center px-4 py-3 text-sm ${i % 2 === 0 ? "bg-muted/30" : ""}`}>
                   <span className="w-40 shrink-0 font-medium text-muted-foreground">{key}</span>
@@ -183,8 +223,13 @@ export default function ProductDetail() {
 
           <TabsContent value="reviews" className="mt-4">
             <div className="space-y-3">
-              {(productReviews.length > 0 ? productReviews : reviews.slice(0, 3)).map(review => (
-                <ReviewCard key={review.id} review={review} />
+              <ReviewForm productId={product.id} />
+              {productReviews.length === 0 && <p className="text-sm text-muted-foreground py-4 text-center" data-testid="text-no-product-reviews">No reviews for this product yet.</p>}
+              {productReviews.map(review => (
+                <div key={review.id}>
+                  <ReviewCard review={review} />
+                  <ReviewReplies reviewId={review.id} />
+                </div>
               ))}
             </div>
           </TabsContent>

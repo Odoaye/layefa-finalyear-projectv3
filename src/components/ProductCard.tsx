@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Product } from "@/types";
 import { useWishlist } from "@/context/WishlistContext";
 import { useCart } from "@/context/CartContext";
-import { formatPrice, getCheapestListing, getMostExpensiveListing, getVendorById } from "@/data/mockData";
+import { formatPrice, getCheapestListing, getMostExpensiveListing } from "@/data/mockData";
+import { useCatalog } from "@/context/CatalogContext";
 
 interface ProductCardProps {
   product: Product;
@@ -16,6 +17,7 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product, index = 0 }: ProductCardProps) {
+  const { getVendorById } = useCatalog();
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist();
   const { addToCart } = useCart();
   const cheapest = getCheapestListing(product);

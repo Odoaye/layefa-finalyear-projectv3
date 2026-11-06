@@ -5,13 +5,18 @@ import { DollarSign, TrendingUp, ShoppingCart, Star } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, Legend } from "recharts";
 import VendorLayout from "@/layouts/VendorLayout";
 import StatsCard from "@/components/StatsCard";
-import { analytics, orders, formatPrice } from "@/data/mockData";
+import { analytics, formatPrice } from "@/data/mockData";
+import { useAuth } from "@/context/AuthContext";
+import { useWorkflow } from "@/context/WorkflowContext";
 
 const COLORS = ["hsl(var(--primary))", "#10b981", "#6366f1", "#f59e0b", "#ef4444", "#8b5cf6"];
-const vendorData = analytics[0];
-const totalRevenue = orders.reduce((s, o) => s + o.total, 0);
 
 export default function VendorAnalytics() {
+  const { user } = useAuth();
+  const { orders: allOrders } = useWorkflow();
+  const orders = allOrders.filter(order => order.vendorId === user?.id);
+  const vendorData = analytics.find(value => value.vendorId === user?.id);
+  const totalRevenue = orders.filter(o => o.paymentStatus === "paid").reduce((sum, o) => sum + o.total, 0);
   return (
     <VendorLayout>
       <div className="space-y-6">

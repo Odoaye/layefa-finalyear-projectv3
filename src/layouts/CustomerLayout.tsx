@@ -28,6 +28,8 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
   const { totalItems } = useCart();
   const { items: wishlistItems } = useWishlist();
   const { user } = useAuth();
+  const visibleNavItems = user?.role === "customer" ? navItems :
+    navItems.filter(item => ["/dashboard/marketplace", "/dashboard/budget", "/dashboard/compare"].includes(item.href));
 
   const getBadge = (badge?: string) => {
     if (badge === "cart") return totalItems;
@@ -56,8 +58,8 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
           fixed lg:static inset-y-0 left-0 z-50 lg:z-auto
           w-64 lg:w-56 xl:w-64 bg-sidebar border-r border-sidebar-border lg:border-none lg:bg-transparent
           transform transition-transform duration-300 lg:transform-none
-          ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
-          flex flex-col shrink-0 top-16 lg:top-auto
+          ${sidebarOpen ? "flex translate-x-0" : "hidden lg:flex lg:translate-x-0"}
+          flex-col shrink-0 top-16 lg:top-auto
         `}>
           <div className="p-4 border-b border-sidebar-border lg:hidden">
             <div className="flex items-center gap-3">
@@ -71,9 +73,9 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
             </div>
           </div>
           <nav className="p-3 space-y-1 flex-1 overflow-y-auto">
-            {navItems.map(item => {
+            {visibleNavItems.map(item => {
               const Icon = item.icon;
-              const isActive = location === item.href || (item.href !== "/dashboard" && location?.startsWith(item.href));
+              const isActive = (location === "/" && item.href === "/dashboard/marketplace") || location === item.href || (item.href !== "/dashboard" && location?.startsWith(item.href));
               const count = item.badge ? getBadge(item.badge) : 0;
               return (
                 <Link key={item.href} href={item.href}>
@@ -97,7 +99,10 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
         </aside>
 
         {/* Main content */}
-        <main className="flex-1 min-w-0">{children}</main>
+        <main className="flex-1 min-w-0 pb-24 lg:pb-0">
+          {!user && <div className="mb-5 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">Browse and compare prices freely. <Link href="/register" className="font-semibold text-primary underline">Create an account</Link> or <Link href="/login" className="font-semibold text-primary underline">sign in</Link> as a customer to shop. Accounts and orders are database-backed; payments are simulated.</div>}
+          {children}
+        </main>
       </div>
     </div>
   );

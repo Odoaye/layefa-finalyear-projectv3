@@ -1,71 +1,67 @@
 "use client";
 
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { usePathname, useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { Lock, Eye, EyeOff, CheckCircle } from "lucide-react";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-
-const schema = z.object({
-  password: z.string().min(8, "At least 8 characters"),
-  confirmPassword: z.string(),
-}).refine(d => d.password === d.confirmPassword, { message: "Passwords do not match", path: ["confirmPassword"] });
-type FormData = z.infer<typeof schema>;
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/context/AuthContext";
+import AuthRecoveryShell, { StatusMessage } from "@/page-components/auth/AuthRecoveryShell";
 
 export default function ResetPassword() {
-  const router = useRouter();
-  const setLocation = (path: string) => router.push(path);
-  const [done, setDone] = useState(false);
-  const [showPass, setShowPass] = useState(false);
-  const form = useForm<FormData>({ resolver: zodResolver(schema), defaultValues: { password: "", confirmPassword: "" } });
+  const { authAction, user, isReady, logout } = useAuth();
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const onSubmit = () => setDone(true);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (password.length < 8) { setError("Password must be at least 8 characters."); return; }
+    if (password !== confirm) { setError("Passwords do not match."); return; }
+    setBusy(true);
+    try {
+      const res = await authAction({ action: "resetPassword", password });
+      setSuccess(res.message || "Your password was updated.");
+      setPassword(""); setConfirm("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Password was not changed.");
+    } finally { setBusy(false); }
+  };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            {done ? <CheckCircle className="w-7 h-7 text-green-600" /> : <Lock className="w-7 h-7 text-primary" />}
+    <AuthRecoveryShell title="Choose a new password" description="Set a new password for the account opened from your recovery link." icon={<LockKeyhole className="h-10 w-10" />}>
+      {success ? (
+        <div className="space-y-4">
+          <StatusMessage kind="success">{success} Sign in again with your new password.</StatusMessage>
+          <Button asChild className="w-full" data-testid="button-return-login"><Link href="/login" onClick={() => logout()}>Return to sign in</Link></Button>
+        </div>
+      ) : !isReady ? (
+        <div className="space-y-3"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
+      ) : !user ? (
+        <div className="space-y-4">
+          <StatusMessage kind="error">No recovery session found. Open the latest password recovery link from your email, or request a new one.</StatusMessage>
+          <Button asChild variant="outline" className="w-full"><Link href="/forgot-password">Request a new link</Link></Button>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="space-y-4" noValidate>
+          <p className="text-xs text-muted-foreground" data-testid="text-reset-account">Account: <span className="font-medium text-foreground break-all">{user.email}</span></p>
+          <div className="space-y-2">
+            <Label htmlFor="password">New password</Label>
+            <Input id="password" data-testid="input-password" type="password" autoComplete="new-password" placeholder="Minimum 8 characters" value={password} onChange={e => setPassword(e.target.value)} disabled={busy} />
           </div>
-          <h2 className="text-2xl font-bold">{done ? "Password Reset!" : "Set New Password"}</h2>
-          <p className="text-muted-foreground text-sm mt-2">{done ? "Your password has been changed successfully." : "Create a new secure password for your account."}</p>
-        </div>
-
-        <div className="bg-card border border-border rounded-xl p-6">
-          {!done ? (
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField control={form.control} name="password" render={({ field }) => (
-                  <FormItem><FormLabel>New Password</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input data-testid="input-password" type={showPass ? "text" : "password"} placeholder="Minimum 8 characters" {...field} />
-                        <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                          {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </FormControl><FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="confirmPassword" render={({ field }) => (
-                  <FormItem><FormLabel>Confirm Password</FormLabel><FormControl><Input data-testid="input-confirm-password" type="password" placeholder="Repeat new password" {...field} /></FormControl><FormMessage /></FormItem>
-                )} />
-                <Button data-testid="button-reset" type="submit" className="w-full" size="lg">Reset Password</Button>
-              </form>
-            </Form>
-          ) : (
-            <div className="text-center space-y-4">
-              <Button className="w-full" size="lg" onClick={() => setLocation("/login")} data-testid="button-go-login">Sign In with New Password</Button>
-            </div>
-          )}
-        </div>
-      </motion.div>
-    </div>
+          <div className="space-y-2">
+            <Label htmlFor="confirm">Confirm password</Label>
+            <Input id="confirm" data-testid="input-confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} disabled={busy} />
+          </div>
+          {error && <StatusMessage kind="error">{error}</StatusMessage>}
+          <Button data-testid="button-reset-password" type="submit" className="w-full" disabled={busy}>{busy ? "Saving..." : "Update password"}</Button>
+        </form>
+      )}
+    </AuthRecoveryShell>
   );
 }

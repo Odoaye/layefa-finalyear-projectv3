@@ -7,20 +7,36 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import VendorLayout from "@/layouts/VendorLayout";
-import { products, formatPrice, getCheapestListing, getVendorById } from "@/data/mockData";
+import { formatPrice } from "@/data/mockData";
+import { useCatalog } from "@/context/CatalogContext";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/context/AuthContext";
 
 export default function VendorPricing() {
+  const { user } = useAuth();
   const { toast } = useToast();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editPrice, setEditPrice] = useState("");
+  const [saving, setSaving] = useState(false);
+  const { products, updatePrice, getVendorById, isReady } = useCatalog();
 
-  const myProducts = products.filter(p => p.vendorListings.some(l => l.vendorId === "v1"));
+  const myProducts = products.filter(p => p.vendorListings.some(l => l.vendorId === user?.id));
 
-  const savePrice = (productId: string) => {
-    toast({ title: "Price updated!", description: `Price set to ₦${parseInt(editPrice).toLocaleString()}` });
-    setEditingId(null);
-    setEditPrice("");
+  const savePrice = async (productId: string) => {
+    const price = Number(editPrice);
+    if (!editPrice || !Number.isFinite(price) || price <= 0) {
+      toast({ variant: "destructive", title: "Enter a positive price" });
+      return;
+    }
+    setSaving(true);
+    try {
+      await updatePrice(productId, price);
+      toast({ title: "Price updated", description: "Customers now see " + formatPrice(price) + " in comparisons." });
+      setEditingId(null);
+      setEditPrice("");
+    } catch (error) {
+      toast({ variant: "destructive", title: "Price not saved", description: error instanceof Error ? error.message : "Try again." });
+    } finally { setSaving(false); }
   };
 
   return (
@@ -36,27 +52,30 @@ export default function VendorPricing() {
           <TrendingDown className="w-5 h-5 text-primary shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold text-sm">Pricing Tip</p>
-            <p className="text-xs text-muted-foreground">Products with the lowest price get the "Best Price" badge and rank higher in search results. Being competitive increases your sales by up to 3x.</p>
+            <p className="text-xs text-muted-foreground">The lowest offer for a product gets the "Best Price" badge and is the default choice in customer price comparisons.</p>
           </div>
         </div>
 
+        {isReady && myProducts.length === 0 && (
+          <p className="text-sm text-muted-foreground bg-card border border-border rounded-xl p-6 text-center" data-testid="text-no-pricing">You have no listings to price yet. Add a product first.</p>
+        )}
         <div className="space-y-4">
           {myProducts.map((product, i) => {
-            const myListing = product.vendorListings.find(l => l.vendorId === "v1");
+            const myListing = product.vendorListings.find(l => l.vendorId === user?.id);
             if (!myListing) return null;
             const allPrices = product.vendorListings.map(l => l.price);
             const lowestPrice = Math.min(...allPrices);
             const highestPrice = Math.max(...allPrices);
             const avgPrice = Math.round(allPrices.reduce((s, p) => s + p, 0) / allPrices.length);
             const isCheapest = myListing.price === lowestPrice;
-            const otherVendors = product.vendorListings.filter(l => l.vendorId !== "v1");
+            const otherVendors = product.vendorListings.filter(l => l.vendorId !== user?.id);
 
             return (
               <motion.div key={product.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
                 className="bg-card border border-border rounded-xl p-5"
                 data-testid={`pricing-row-${product.id}`}>
                 <div className="flex items-start gap-4">
-                  <img src={product.images[0]} alt="" className="w-14 h-14 rounded-xl object-cover shrink-0" />
+                  <img src={product.images[0] || "/product-placeholder.svg"} alt="" className="w-14 h-14 rounded-xl object-cover shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2 mb-3">
                       <div>
@@ -76,12 +95,12 @@ export default function VendorPricing() {
                           <div className="flex items-center gap-2">
                             <div className="relative">
                               <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">₦</span>
-                              <Input data-testid="input-edit-price" className="pl-7 w-36 h-8 text-sm" value={editPrice} onChange={e => setEditPrice(e.target.value.replace(/\D/g, ""))} placeholder={String(myListing.price)} autoFocus />
+                              <Input data-testid="input-edit-price" className="pl-7 w-36 h-8 text-sm" value={editPrice} onChange={e => setEditPrice(e.target.value.replace(/[^\d.]/g, ""))} onKeyDown={e => { if (e.key === "Enter") savePrice(product.id); if (e.key === "Escape") setEditingId(null); }} placeholder={String(myListing.price)} autoFocus />
                             </div>
-                            <Button size="sm" className="h-8 gap-1" onClick={() => savePrice(product.id)} data-testid="btn-save-price">
-                              <Save className="w-3 h-3" /> Save
+                            <Button size="sm" className="h-8 gap-1" disabled={saving} onClick={() => savePrice(product.id)} data-testid="btn-save-price">
+                              <Save className="w-3 h-3" /> {saving ? "Saving..." : "Save"}
                             </Button>
-                            <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditingId(null)}>Cancel</Button>
+                            <Button size="sm" variant="ghost" className="h-8" disabled={saving} onClick={() => setEditingId(null)} data-testid="btn-cancel-price">Cancel</Button>
                           </div>
                         ) : (
                           <div className="flex items-center gap-2">

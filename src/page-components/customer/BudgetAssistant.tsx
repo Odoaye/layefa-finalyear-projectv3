@@ -10,9 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Link from "next/link";
 import CustomerLayout from "@/layouts/CustomerLayout";
 import { useCart } from "@/context/CartContext";
-import { products, categories, formatPrice, getCheapestListing, getMostExpensiveListing, getVendorById } from "@/data/mockData";
+import { categories, formatPrice, getCheapestListing, getMostExpensiveListing } from "@/data/mockData";
+import { useCatalog } from "@/context/CatalogContext";
 
 export default function BudgetAssistant() {
+  const { products, getVendorById } = useCatalog();
   const [budget, setBudget] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [sortBy, setSortBy] = useState("best-value");
@@ -38,7 +40,7 @@ export default function BudgetAssistant() {
       }
       return 0;
     });
-  }, [submitted, budgetNum, sortBy, selectedCategory]);
+  }, [products, submitted, budgetNum, sortBy, selectedCategory]);
 
   const totalSavings = affordableProducts.reduce((sum, p) => {
     return sum + (getMostExpensiveListing(p).price - getCheapestListing(p).price);

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Facebook, Twitter, Instagram, Youtube, Mail, Phone, MapPin } from "lucide-react";
+import { Mail, Phone, MapPin } from "lucide-react";
 
 export default function Footer() {
   return (
@@ -18,13 +18,6 @@ export default function Footer() {
             <p className="text-muted-foreground text-sm leading-relaxed mb-4">
               Nigeria's smartest multi-vendor marketplace. Compare prices across vendors and always get the best deal.
             </p>
-            <div className="flex gap-3">
-              {[Facebook, Twitter, Instagram, Youtube].map((Icon, i) => (
-                <a key={i} href="#" className="w-8 h-8 bg-muted rounded-full flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors">
-                  <Icon className="w-4 h-4" />
-                </a>
-              ))}
-            </div>
           </div>
 
           <div>
@@ -32,12 +25,12 @@ export default function Footer() {
             <ul className="space-y-2">
               {[
                 { label: "Browse Marketplace", href: "/dashboard/marketplace" },
-                { label: "Price Comparison", href: "/dashboard/marketplace" },
+                { label: "Price Comparison", href: "/dashboard/compare" },
                 { label: "Budget Assistant", href: "/dashboard/budget" },
                 { label: "Track Orders", href: "/dashboard/orders" },
                 { label: "My Wishlist", href: "/dashboard/wishlist" },
               ].map(item => (
-                <li key={item.href}>
+                <li key={item.label}>
                   <Link href={item.href}>
                     <span className="text-muted-foreground text-sm hover:text-primary cursor-pointer transition-colors">{item.label}</span>
                   </Link>

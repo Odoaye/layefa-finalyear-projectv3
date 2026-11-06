@@ -7,9 +7,11 @@ import { ShoppingCart, Plus, Minus, Trash2, ArrowRight, ShoppingBag } from "luci
 import { Button } from "@/components/ui/button";
 import CustomerLayout from "@/layouts/CustomerLayout";
 import { useCart } from "@/context/CartContext";
-import { formatPrice, getVendorById } from "@/data/mockData";
+import { formatPrice } from "@/data/mockData";
+import { useCatalog } from "@/context/CatalogContext";
 
 export default function Cart() {
+  const { getVendorById } = useCatalog();
   const { items, removeFromCart, updateQuantity, clearCart, totalItems, totalPrice } = useCart();
   const router = useRouter();
   const setLocation = (path: string) => router.push(path);

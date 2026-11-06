@@ -5,7 +5,8 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import AdminLayout from "@/layouts/AdminLayout";
 import StatsCard from "@/components/StatsCard";
 import { DollarSign, Users, ShoppingCart, TrendingUp } from "lucide-react";
-import { transactions, formatPrice } from "@/data/mockData";
+import { formatPrice } from "@/data/mockData";
+import { useWorkflow } from "@/context/WorkflowContext";
 
 const COLORS = ["hsl(var(--primary))", "#10b981", "#6366f1", "#f59e0b", "#ef4444"];
 
@@ -29,9 +30,10 @@ const platformMetrics = [
   { name: "Customers", value: 68 }, { name: "Vendors", value: 18 }, { name: "Admins", value: 14 },
 ];
 
-const totalRevenue = transactions.filter(t => t.status === "success").reduce((s, t) => s + t.amount, 0);
 
 export default function AdminAnalytics() {
+  const { orders } = useWorkflow();
+  const totalRevenue = orders.filter(o => o.paymentStatus === "paid").reduce((sum, o) => sum + o.total, 0);
   return (
     <AdminLayout>
       <div className="space-y-6">

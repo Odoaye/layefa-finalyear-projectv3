@@ -7,9 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AdminLayout from "@/layouts/AdminLayout";
-import { transactions, formatPrice } from "@/data/mockData";
+import { formatPrice } from "@/data/mockData";
+import { useWorkflow } from "@/context/WorkflowContext";
 
 export default function AdminTransactions() {
+  const { orders } = useWorkflow();
+  const transactions = orders.map(order => ({
+    id: `${order.paymentReference}/${order.id}`, orderId: order.id, amount: order.total,
+    status: (order.paymentStatus === "paid" ? "success" : "refunded") as string, date: order.date,
+  }));
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
 
@@ -57,6 +63,7 @@ export default function AdminTransactions() {
               <SelectItem value="success">Success</SelectItem>
               <SelectItem value="pending">Pending</SelectItem>
               <SelectItem value="failed">Failed</SelectItem>
+              <SelectItem value="refunded">Demo refunded</SelectItem>
             </SelectContent>
           </Select>
         </div>

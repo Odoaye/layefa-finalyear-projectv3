@@ -8,10 +8,12 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import CustomerLayout from "@/layouts/CustomerLayout";
 import { useCart } from "@/context/CartContext";
-import { products, formatPrice, getCheapestListing, getVendorById } from "@/data/mockData";
+import { formatPrice, getCheapestListing } from "@/data/mockData";
+import { useCatalog } from "@/context/CatalogContext";
 
 export default function Compare() {
-  const [selected, setSelected] = useState<string[]>([products[0].id, products[1].id]);
+  const { products, getVendorById } = useCatalog();
+  const [selected, setSelected] = useState<string[]>(() => products.slice(0, 2).map(product => product.id));
   const { addToCart } = useCart();
 
   const compareProducts = selected.map(id => products.find(p => p.id === id)).filter(Boolean) as typeof products;
