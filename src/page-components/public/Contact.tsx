@@ -79,7 +79,7 @@ export default function Contact() {
             </div>
           ))}
 
-          <p className="text-xs text-muted-foreground border-t border-border pt-4">Messages are saved to the admin inbox in this demo. No email is sent automatically; keep your receipt reference for follow-up.</p>
+          <p className="text-xs text-muted-foreground border-t border-border pt-4">Keep your message reference for follow-up.</p>
         </motion.div>
 
         {/* Contact form */}

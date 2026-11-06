@@ -52,7 +52,7 @@ export default function OrderDetail() {
           <Button asChild variant="ghost" size="sm" className="gap-1.5 shrink-0"><Link href="/dashboard/orders"><ArrowLeft className="w-4 h-4" /> Orders</Link></Button>
           <div className="min-w-0">
             <h1 className="text-xl font-bold break-all">Order #{order.id}</h1>
-            <p className="text-sm text-muted-foreground">Paid (demo) on {new Date(order.date).toLocaleDateString("en-NG", { year: "numeric", month: "long", day: "numeric" })} · ref <span className="font-mono">{order.paymentReference}</span></p>
+            <p className="text-sm text-muted-foreground">Paid on {new Date(order.date).toLocaleDateString("en-NG", { year: "numeric", month: "long", day: "numeric" })} · ref <span className="font-mono">{order.paymentReference}</span></p>
           </div>
         </div>
         {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
@@ -102,7 +102,7 @@ export default function OrderDetail() {
               <div><p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-1">Sold by</p><p className="font-medium text-sm">{getVendorById(order.vendorId)?.name ?? "Vendor"}</p></div>
               <div className="border-t border-border pt-3 space-y-2 text-sm">
                 <div className="flex justify-between"><span className="text-muted-foreground">Payment</span><span>{order.paymentMethod}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Status</span><span className="capitalize">{order.paymentStatus} (demo)</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Status</span><span className="capitalize">{order.paymentStatus}</span></div>
                 <div className="flex justify-between font-bold pt-1"><span>Total</span><span className="text-primary">{formatPrice(order.total)}</span></div>
               </div>
               {order.stage === "paid" && (
@@ -113,7 +113,7 @@ export default function OrderDetail() {
                   <AlertDialogContent>
                     <AlertDialogHeader>
                       <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
-                      <AlertDialogDescription>Only possible before the vendor dispatches. A demo refund is recorded; no money moves.</AlertDialogDescription>
+                      <AlertDialogDescription>Only possible before the vendor dispatches. This cancels the order and updates its payment record.</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Keep order</AlertDialogCancel>

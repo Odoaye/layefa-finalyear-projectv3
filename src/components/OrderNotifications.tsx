@@ -1,4 +1,5 @@
 "use client";
+import { formatWorkflowText } from "@/lib/format-workflow-text";
 
 import { Bell } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -36,8 +37,8 @@ export default function OrderNotifications() {
               router.push(`/dashboard/orders/${item.orderId}`);
             } catch (error) { toast({ title: "Could not open update", description: error instanceof Error ? error.message : "Try again." }); }
           }}>
-            <p className={`text-sm ${!item.readAt ? "font-bold" : "font-medium"}`}>{item.title}</p>
-            <p className="mt-1 whitespace-normal text-xs text-muted-foreground">{item.message}</p>
+            <p className={`text-sm ${!item.readAt ? "font-bold" : "font-medium"}`}>{formatWorkflowText(item.title)}</p>
+            <p className="mt-1 whitespace-normal text-xs text-muted-foreground">{formatWorkflowText(item.message)}</p>
             <p className="mt-1 text-[10px] text-muted-foreground">{new Date(item.createdAt).toLocaleString("en-NG")}</p>
           </DropdownMenuItem>
         ))}

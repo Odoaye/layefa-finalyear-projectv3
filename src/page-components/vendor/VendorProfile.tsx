@@ -92,7 +92,7 @@ export default function VendorProfile() {
           <CheckCircle className="w-5 h-5 text-green-600 shrink-0" />
           <div>
             <p className="font-semibold text-sm">{vendor.isVerified ? "Verified Vendor" : "Verification pending"}</p>
-            <p className="text-xs text-muted-foreground">{vendor.isVerified ? "Your shop is verified in the demo catalog." : "Your shop is not yet verified. The admin can review vendor verification."}</p>
+            <p className="text-xs text-muted-foreground">{vendor.isVerified ? "Your shop is verified." : "Your shop is not yet verified. The admin can review vendor verification."}</p>
           </div>
         </div>
 

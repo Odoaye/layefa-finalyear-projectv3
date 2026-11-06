@@ -36,7 +36,7 @@ export default function FulfillmentMonitor() {
   };
   const doCancel = async () => {
     if (!cancelling) return;
-    try { await cancelOrder(cancelling.id); setFlash(`${cancelling.id} cancelled (demo refund).`); } catch (e) { setError(e instanceof Error ? e.message : "Could not cancel."); }
+    try { await cancelOrder(cancelling.id); setFlash(`${cancelling.id} cancelled.`); } catch (e) { setError(e instanceof Error ? e.message : "Could not cancel."); }
     setCancelling(null);
   };
 
@@ -45,7 +45,7 @@ export default function FulfillmentMonitor() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold">Shipments monitor</h1>
-          <p className="text-sm text-muted-foreground">Every paid demo package and checkpoint. Admin can record any next checkpoint with the same validation.</p>
+          <p className="text-sm text-muted-foreground">Monitor packages and record their next checkpoint.</p>
         </div>
         {storageError && <ErrorBanner message={storageError} />}
         {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
@@ -72,7 +72,7 @@ export default function FulfillmentMonitor() {
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           <div className="xl:col-span-2 space-y-3">
             {!isReady ? <ListSkeleton /> : list.length === 0 ? (
-              <EmptyState title={orders.length === 0 ? "No paid orders yet" : "No orders match"} body={orders.length === 0 ? "Orders appear once a customer completes demo checkout." : "Adjust the search or stage filter."} />
+              <EmptyState title={orders.length === 0 ? "No paid orders yet" : "No orders match"} body={orders.length === 0 ? "Orders appear once a customer completes checkout." : "Adjust the search or stage filter."} />
             ) : list.map(o => {
               const next = NEXT_STAGE[o.stage];
               const expanded = open === o.id;
@@ -119,7 +119,7 @@ export default function FulfillmentMonitor() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Cancel order {cancelling?.id}?</AlertDialogTitle>
-            <AlertDialogDescription>Allowed only while paid and not yet dispatched. Records a demo refund.</AlertDialogDescription>
+            <AlertDialogDescription>Allowed only while paid and not yet dispatched. The order and payment record will be updated.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep</AlertDialogCancel>

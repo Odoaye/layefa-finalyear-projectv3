@@ -1,4 +1,5 @@
 "use client";
+import { formatWorkflowText } from "@/lib/format-workflow-text";
 
 import { CheckCircle, Clock, Package, Truck, Home, Warehouse, Store, CreditCard, Factory } from "lucide-react";
 import { STAGES, STAGE_LABELS, type FulfillmentStage, type ShipmentEvent } from "@/types/fulfillment";
@@ -48,7 +49,7 @@ function WorkflowTimeline({ stage, history = [] }: { stage: FulfillmentStage; hi
   const currentIndex = stage === "cancelled" ? -1 : STAGES.indexOf(stage);
   return (
     <div className="space-y-4" data-testid="order-timeline">
-      {stage === "cancelled" && <CancelledCard text={cancelEvent ? `Cancelled ${new Date(cancelEvent.at).toLocaleString("en-NG")} by ${cancelEvent.actorName}. Demo refund recorded.` : "This demo order was cancelled before dispatch."} />}
+      {stage === "cancelled" && <CancelledCard text={cancelEvent ? `Cancelled ${new Date(cancelEvent.at).toLocaleString("en-NG")} by ${cancelEvent.actorName}.` : "This order was cancelled before dispatch."} />}
       <ol className="relative">
         {STAGES.map((key, i) => {
           const Icon = stageIcons[key] ?? Package;
@@ -75,7 +76,7 @@ function WorkflowTimeline({ stage, history = [] }: { stage: FulfillmentStage; hi
                     <dt className="text-muted-foreground">Reference</dt><dd className="font-mono break-all">{event.reference}</dd>
                     {event.condition && <><dt className="text-muted-foreground">Condition</dt><dd>{event.condition}</dd></>}
                     {event.recipientName && <><dt className="text-muted-foreground">Collected by</dt><dd>{event.recipientName}</dd></>}
-                    {event.notes && <><dt className="text-muted-foreground">Notes</dt><dd className="whitespace-pre-wrap">{event.notes}</dd></>}
+                    {event.notes && <><dt className="text-muted-foreground">Notes</dt><dd className="whitespace-pre-wrap">{formatWorkflowText(event.notes)}</dd></>}
                   </dl>
                 ) : (
                   <p className="text-xs text-muted-foreground mt-0.5">{stage === "cancelled" ? "Not reached" : "Waiting for this checkpoint to be recorded"}</p>

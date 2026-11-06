@@ -45,7 +45,7 @@ export default function AdminOverview() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold">Admin Overview</h1>
-          <p className="text-muted-foreground text-sm">Platform-wide demo payments and package oversight. Historical charts below are illustrative samples.</p>
+          <p className="text-muted-foreground text-sm">Platform-wide payments and package oversight.</p>
         </div>
         <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 space-y-3">
           <h2 className="font-bold">Purchase-to-pickup monitor</h2>

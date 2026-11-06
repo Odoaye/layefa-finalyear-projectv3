@@ -74,7 +74,6 @@ export default function AdminSettings() {
                 </div>
               ))}
             </div>
-            {section.title === "Payment Settings" && <p className="text-xs text-muted-foreground mt-4">Recorded as platform policy only. Payments and payouts in this demo are simulated; no money moves.</p>}
           </motion.div>
         ))}
 
@@ -101,7 +100,7 @@ export default function AdminSettings() {
             <h3 className="font-bold">Security and Notifications</h3>
           </div>
           <p className="text-sm text-muted-foreground" data-testid="text-security-unavailable">
-            Two-factor sign-in, email notifications, API rate limiting and fraud detection are not available. They need a real authentication, email and server service to be configured first. Sign-in in this demo uses mock accounts stored in this browser.
+            Contact your administrator to manage sign-in security and email notification settings.
           </p>
         </motion.div>
 

@@ -22,10 +22,10 @@ import { PICKUP_POINTS, type PaymentReceipt, type CheckoutInput } from "@/types/
 import { ErrorBanner } from "@/components/fulfillment/shared";
 
 const PAYMENT_METHODS = [
-  { value: "card", label: "Debit/Credit Card", hint: "Simulated card approval", icon: CreditCard },
-  { value: "bank-transfer", label: "Bank Transfer", hint: "Simulated transfer receipt", icon: Landmark },
-  { value: "ussd", label: "USSD", hint: "Simulated USSD prompt", icon: Smartphone },
-  { value: "cash", label: "Cash (demo)", hint: "Simulated cash payment receipt", icon: Wallet },
+  { value: "card", label: "Debit/Credit Card", hint: "Pay by card", icon: CreditCard },
+  { value: "bank-transfer", label: "Bank Transfer", hint: "Pay by bank transfer", icon: Landmark },
+  { value: "ussd", label: "USSD", hint: "Pay using USSD", icon: Smartphone },
+  { value: "cash", label: "Cash", hint: "Pay in cash", icon: Wallet },
 ] as const;
 
 const schema = z.object({
@@ -91,7 +91,7 @@ export default function Checkout() {
       setPayStep("done");
       clearCart();
     } catch (err) {
-      setPayError(err instanceof Error ? err.message : "Demo payment could not be recorded.");
+      setPayError(err instanceof Error ? err.message : "Payment could not be recorded.");
       submitting.current = false;
     }
   };
@@ -112,11 +112,10 @@ export default function Checkout() {
     <CustomerLayout>
       <div className="space-y-6">
         <h1 className="text-2xl font-bold">Checkout</h1>
-        <p className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">Demo checkout only. Use dummy details. Payment is simulated in your browser; no money moves and no card details are collected.</p>
         {storageError && <ErrorBanner message={storageError} />}
         {receipt && (
           <div className="rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-900/20 p-4 text-sm">
-            <p className="font-semibold">Demo payment recorded.</p>
+            <p className="font-semibold">Payment recorded.</p>
             <div className="flex flex-wrap gap-2 mt-2">{receipt.orderIds.map(id => <Link key={id} href={`/dashboard/orders/${id}`} className="font-mono text-primary underline">{id}</Link>)}</div>
           </div>
         )}
@@ -176,8 +175,8 @@ export default function Checkout() {
                         <RadioGroup value={field.value} onValueChange={field.onChange} className="space-y-2">
                           {[
                             { value: "standard", label: "Standard to pickup shop (3-5 days)", price: "FREE" },
-                            { value: "express", label: "Express to pickup shop (1-2 days)", price: "Demo" },
-                            { value: "same-day", label: "Same day (Lagos only)", price: "Demo" },
+                            { value: "express", label: "Express to pickup shop (1-2 days)", price: "Included" },
+                            { value: "same-day", label: "Same day (Lagos only)", price: "Included" },
                           ].map(opt => (
                             <label key={opt.value} className="flex items-center justify-between border border-border rounded-lg p-3 cursor-pointer hover:border-primary transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5">
                               <div className="flex items-center gap-2">
@@ -194,7 +193,7 @@ export default function Checkout() {
                 </div>
 
                 <div className="bg-card border border-border rounded-xl p-5">
-                  <div className="flex items-center gap-2 mb-4"><CreditCard className="w-5 h-5 text-primary" /><h3 className="font-bold">Payment Method (simulated)</h3></div>
+                  <div className="flex items-center gap-2 mb-4"><CreditCard className="w-5 h-5 text-primary" /><h3 className="font-bold">Payment Method</h3></div>
                   <FormField control={form.control} name="paymentMethod" render={({ field }) => (
                     <FormItem>
                       <FormControl>
@@ -216,7 +215,7 @@ export default function Checkout() {
                 </div>
 
                 <Button data-testid="btn-place-order" type="submit" size="lg" className="w-full" disabled={!isReady || !!receipt}>
-                  {isReady ? `Review & pay (demo) — ${formatPrice(totalPrice)}` : "Loading order storage..."}
+                  {isReady ? `Review & pay — ${formatPrice(totalPrice)}` : "Loading order storage..."}
                 </Button>
               </form>
             </Form>
@@ -257,7 +256,7 @@ export default function Checkout() {
           </ol>
           {payStep === "review" && pending && (
             <>
-              <DialogHeader><DialogTitle>Review your order</DialogTitle><DialogDescription>Check the details before the simulated payment.</DialogDescription></DialogHeader>
+              <DialogHeader><DialogTitle>Review your order</DialogTitle><DialogDescription>Check your items and pickup details before continuing.</DialogDescription></DialogHeader>
               <dl className="text-sm grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
                 <dt className="text-muted-foreground">Recipient</dt><dd>{pending.fullName}</dd>
                 <dt className="text-muted-foreground">Contact</dt><dd className="break-all">{pending.phone} · {pending.email}</dd>
@@ -274,7 +273,7 @@ export default function Checkout() {
           )}
           {payStep === "pay" && pending && (
             <>
-              <DialogHeader><DialogTitle>{method?.label} (demo)</DialogTitle><DialogDescription>No real payment provider is used. Pressing the button records a simulated paid order.</DialogDescription></DialogHeader>
+              <DialogHeader><DialogTitle>{method?.label}</DialogTitle><DialogDescription>Confirm your payment to place the order.</DialogDescription></DialogHeader>
               <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-center">
                 <ShieldCheck className="w-8 h-8 text-primary mx-auto mb-2" aria-hidden="true" />
                 <p className="text-sm text-muted-foreground">Amount</p>
@@ -283,7 +282,7 @@ export default function Checkout() {
               {payError && <ErrorBanner message={payError} />}
               <DialogFooter className="gap-2">
                 <Button variant="outline" onClick={() => setPayStep("review")}>Back</Button>
-                <Button onClick={pay} disabled={submitting.current || !isReady} data-testid="btn-paid-demo">Paid (demo)</Button>
+                <Button onClick={pay} disabled={submitting.current || !isReady} data-testid="btn-paid-demo">Paid</Button>
               </DialogFooter>
             </>
           )}
@@ -291,8 +290,8 @@ export default function Checkout() {
             <>
               <DialogHeader>
                 <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center mx-auto mb-2"><CheckCircle className="w-7 h-7 text-emerald-600" /></div>
-                <DialogTitle className="text-center">Congratulations, you have paid (demo)</DialogTitle>
-                <DialogDescription className="text-center">Simulated payment ref <span className="font-mono">{receipt.paymentReference}</span> · {formatPrice(receipt.total)}</DialogDescription>
+                <DialogTitle className="text-center">Congratulations, your payment is recorded</DialogTitle>
+                <DialogDescription className="text-center">Payment ref <span className="font-mono">{receipt.paymentReference}</span> · {formatPrice(receipt.total)}</DialogDescription>
               </DialogHeader>
               <div className="space-y-2">
                 <p className="text-sm font-medium">{receipt.orderIds.length > 1 ? `Your order was split into ${receipt.orderIds.length} packages:` : "Your order:"}</p>

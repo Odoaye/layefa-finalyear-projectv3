@@ -1,4 +1,5 @@
 "use client";
+import { formatWorkflowText } from "@/lib/format-workflow-text";
 
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -52,8 +53,8 @@ export default function Orders() {
               {myNotes.map(n => (
                 <li key={n.id} className={`py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 ${n.readAt ? "opacity-70" : ""}`}>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium">{!n.readAt && <span className="inline-block w-2 h-2 rounded-full bg-primary mr-2 align-middle" aria-label="Unread" />}{n.title}</p>
-                    <p className="text-xs text-muted-foreground">{n.message} · {fmtDateTime(n.createdAt)}</p>
+                    <p className="text-sm font-medium">{!n.readAt && <span className="inline-block w-2 h-2 rounded-full bg-primary mr-2 align-middle" aria-label="Unread" />}{formatWorkflowText(n.title)}</p>
+                    <p className="text-xs text-muted-foreground">{formatWorkflowText(n.message)} · {fmtDateTime(n.createdAt)}</p>
                   </div>
                   <div className="flex gap-2 shrink-0">
                     <Button asChild size="sm" variant="outline" className="h-7 text-xs">
@@ -78,7 +79,7 @@ export default function Orders() {
 
         {!isReady ? <ListSkeleton /> : filtered.length === 0 ? (
           <EmptyState title={mine.length === 0 ? "No orders yet" : "No orders at this stage"}
-            body={mine.length === 0 ? "Compare vendor prices, add to cart and pay (demo) to start tracking a package." : "Try another stage filter."}
+            body={mine.length === 0 ? "Compare vendor prices, add to cart and place an order to start tracking a package." : "Try another stage filter."}
             action={mine.length === 0 ? <Button asChild><Link href="/dashboard/marketplace">Browse marketplace</Link></Button> : undefined} />
         ) : (
           <div className="space-y-3">

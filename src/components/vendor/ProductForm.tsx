@@ -74,7 +74,7 @@ export default function ProductForm({ initial, detailsEditable = true, submitLab
         <FormField control={form.control} name="imageUrl" render={({ field }) => (
           <FormItem><FormLabel>Image URL (optional)</FormLabel>
             <FormControl><Input data-testid="input-image-url" disabled={locked} placeholder="https://..." {...field} /></FormControl>
-            <FormDescription>Paste a link to an image hosted elsewhere. File upload is not available in this demo; a placeholder image is shown if left blank.</FormDescription>
+            <FormDescription>Paste an image link, or leave blank to use the default product image.</FormDescription>
             <FormMessage />
           </FormItem>
         )} />

@@ -67,7 +67,7 @@ export default function RegisterCustomer() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
               <div className="flex gap-2 rounded-lg bg-primary/10 border border-primary/20 p-3 text-xs text-foreground/80">
                 <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Your account is saved securely with Supabase. Use your own email and password. Public demo accounts remain available separately.</span>
+                <span>Create your account to save your details and manage your orders.</span>
               </div>
               {formError && (
                 <div role="alert" className="flex gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">

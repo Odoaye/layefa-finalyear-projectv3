@@ -60,7 +60,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       return [...currentItems, { product, vendor, quantity }];
     });
-    toast({ title: "Added to cart", description: `${product.name} is in your demo cart.` });
+    toast({ title: "Added to cart", description: `${product.name} is in your cart.` });
   };
 
   const removeFromCart = (productId: string, vendorId: string) => {

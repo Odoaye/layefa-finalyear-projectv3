@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { formatWorkflowText } from "@/lib/format-workflow-text";
 import type { FulfillmentState } from "@/lib/fulfillment-engine";
 import type { CheckoutInput, CheckpointInput, FulfillmentStage, PaymentReceipt } from "@/types/fulfillment";
 
@@ -23,7 +24,7 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
     if (!data) return;
     if (seen.current.userId === user?.id && user?.role === "customer") {
       const latest = data.workflow.notifications.find(n => !seen.current.ids.has(n.id) && !n.readAt);
-      if (latest) toast({ title: latest.title, description: latest.message });
+      if (latest) toast({ title: formatWorkflowText(latest.title), description: formatWorkflowText(latest.message) });
     }
     seen.current = { userId: user?.id, ids: new Set(data.workflow.notifications.map(n => n.id)) };
   }, [data, user?.id, user?.role, toast]);

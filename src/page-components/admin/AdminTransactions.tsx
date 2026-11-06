@@ -63,7 +63,7 @@ export default function AdminTransactions() {
               <SelectItem value="success">Success</SelectItem>
               <SelectItem value="pending">Pending</SelectItem>
               <SelectItem value="failed">Failed</SelectItem>
-              <SelectItem value="refunded">Demo refunded</SelectItem>
+              <SelectItem value="refunded">Refunded</SelectItem>
             </SelectContent>
           </Select>
         </div>

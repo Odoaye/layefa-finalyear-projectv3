@@ -13,7 +13,7 @@ import DemoAccountsPanel from "./DemoAccountsPanel";
 type StaffRole = "admin" | "warehouse" | "pickup";
 
 const COPY: Record<StaffRole, { title: string; sub: string; button: string; email: string; icon: typeof ShieldCheck }> = {
-  admin: { title: "Admin access", sub: "Restricted area. Sign in with the demo admin account.", button: "Unlock admin", email: "admin@demo.com", icon: ShieldCheck },
+  admin: { title: "Admin access", sub: "Sign in to manage the marketplace.", button: "Unlock admin", email: "admin@demo.com", icon: ShieldCheck },
   warehouse: { title: "Warehouse staff", sub: "Receive vendor packages and dispatch them to pickup shops.", button: "Open warehouse desk", email: "warehouse@demo.com", icon: Warehouse },
   pickup: { title: "Pickup shop staff", sub: "Receive packages and hand them over with the customer's code.", button: "Open pickup counter", email: "pickup@demo.com", icon: Store },
 };
@@ -76,7 +76,6 @@ export default function AdminLogin({ staffRole = "admin" }: { staffRole?: StaffR
           <Button disabled={busy} data-testid="button-admin-submit" type="submit" className="w-full gap-2" size="lg">
             <KeyRound className="w-4 h-4" /> {copy.button}
           </Button>
-          <p className="text-xs text-muted-foreground">Supabase verifies this login. Public demo staff can access demo records only.</p>
         </form>
         <DemoAccountsPanel />
       </motion.div>

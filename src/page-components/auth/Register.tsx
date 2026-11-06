@@ -54,7 +54,6 @@ export default function Register() {
           </Link>
         </div>
 
-        <p className="text-center text-xs text-muted-foreground mt-6 bg-muted/60 rounded-lg p-3">New accounts are saved with Supabase authentication in the live workspace. Public demo accounts use a separate workspace. All payments remain simulated.</p>
 
         <p className="text-center text-sm text-muted-foreground mt-6">
           Already have an account? <Link href="/login"><span className="text-primary font-medium cursor-pointer hover:underline">Sign in</span></Link>

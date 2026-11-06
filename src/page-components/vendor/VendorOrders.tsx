@@ -62,7 +62,7 @@ export default function VendorOrders() {
         </div>
 
         {!isReady ? <ListSkeleton /> : filtered.length === 0 ? (
-          <EmptyState title={mine.length === 0 ? "No paid orders for your shop yet" : "No orders match"} body={mine.length === 0 ? "When a customer pays (demo) for your listing, the package appears here for dispatch." : "Adjust the search or stage filter."} />
+          <EmptyState title={mine.length === 0 ? "No paid orders for your shop yet" : "No orders match"} body={mine.length === 0 ? "When a customer orders from your shop, the package appears here for dispatch." : "Adjust the search or stage filter."} />
         ) : (
           <div className="space-y-3">
             {filtered.map(o => (

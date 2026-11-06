@@ -23,8 +23,7 @@ export default function Navbar() {
   const [searchQuery, setSearchQuery] = useState("");
   const { totalItems } = useCart();
   const { items: wishlistItems } = useWishlist();
-  const { user, isAuthenticated, logout, data } = useAuth();
-  const workspace = data?.workspace;
+  const { user, isAuthenticated, logout } = useAuth();
   const isCustomer = isAuthenticated && user?.role === "customer";
   const { theme, setTheme } = useTheme();
 
@@ -143,13 +142,6 @@ export default function Navbar() {
           </div>
         </div>
       </div>
-      {workspace && (
-        <div data-testid="text-workspace-notice" className={`border-t border-border px-4 py-1 text-center text-[11px] ${workspace === "demo" ? "bg-amber-500/10 text-amber-700 dark:text-amber-300" : "bg-primary/5 text-muted-foreground"}`}>
-          {workspace === "demo"
-            ? "Demo workspace: shared public demo records. Payments are simulated."
-            : "Live workspace: records persist to your personal account. Payments are simulated."}
-        </div>
-      )}
     </nav>
   );
 }
